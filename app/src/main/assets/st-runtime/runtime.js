@@ -3789,7 +3789,55 @@ async function loadThirdPartyExtensions(force) {
         list = candidates.filter((ext) => activeFolders.has(String(ext.folder)));
     }
 
-    list.sort((a, b) => (Number(a.loadingOrder) || 100) - (Number(b.loadingOrder) || 100));
+    // Honour requires edges before loadingOrder. Dependencies must be available
+    // before the extensions that consume them; loadingOrder remains the stable tie-breaker.
+    const compareLoadOrder = (a, b) =>
+        ((Number(a.loadingOrder) || 100) - (Number(b.loadingOrder) || 100)) ||
+        String(a.folder).localeCompare(String(b.folder));
+    const nodeCapabilitiesForOrder = new Set(['node', 'server', 'extras']);
+    const byFolder = new Map(list.map((ext) => [String(ext.folder), ext]));
+    const indegree = new Map(list.map((ext) => [String(ext.folder), 0]));
+    const dependants = new Map(list.map((ext) => [String(ext.folder), []]));
+    for (const ext of list) {
+        const folder = String(ext.folder);
+        const dependencies = new Set((Array.isArray(ext.requires) ? ext.requires : [])
+            .map((req) => String(req).trim())
+            .filter((req) => req && !nodeCapabilitiesForOrder.has(req.toLowerCase())));
+        for (const dependency of dependencies) {
+            if (!byFolder.has(dependency)) continue;
+            indegree.set(folder, (indegree.get(folder) || 0) + 1);
+            dependants.get(dependency).push(folder);
+        }
+    }
+    const ready = list.filter((ext) => (indegree.get(String(ext.folder)) || 0) === 0)
+        .sort(compareLoadOrder);
+    const ordered = [];
+    while (ready.length > 0) {
+        const ext = ready.shift();
+        const folder = String(ext.folder);
+        ordered.push(ext);
+        for (const dependant of dependants.get(folder) || []) {
+            const remaining = (indegree.get(dependant) || 0) - 1;
+            indegree.set(dependant, remaining);
+            if (remaining === 0) {
+                const next = byFolder.get(dependant);
+                if (next) {
+                    ready.push(next);
+                    ready.sort(compareLoadOrder);
+                }
+            }
+        }
+    }
+    if (ordered.length !== list.length) {
+        const orderedFolders = new Set(ordered.map((ext) => String(ext.folder)));
+        const cyclic = list.filter((ext) => !orderedFolders.has(String(ext.folder)))
+            .sort(compareLoadOrder);
+        try {
+            callBridge('log', 'warn', `[third-party] 检测到扩展依赖循环，剩余扩展按 loadingOrder 尝试加载: ${cyclic.map((ext) => ext.folder).join(', ')}`);
+        } catch (_e) { /* noop */ }
+        ordered.push(...cyclic);
+    }
+    list = ordered;
 
     const signature = list.map((e) => `${String(e.folder)}:${String(e.js)}:${String(e.css || '')}`).join('|');
     if (!force && signature === lastThirdPartySignature) return;
