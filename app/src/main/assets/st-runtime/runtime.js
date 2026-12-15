@@ -1745,7 +1745,6 @@ const stCtx = {
         stCompatSlashCommands.executeSlashCommandsWithOptions(text, options),
     executeSlashCommands: (text) =>
         stCompatSlashCommands.executeSlashCommands(text),
-    registerSlashCommand: stCompatSlashCommands.registerSlashCommand,
     getSlashCommandsHelp: stCompatSlashCommands.getSlashCommandsHelp,
     // [P0 修复] 不要再把失败吞成空字符串：宿主拒绝（未选模型 / 无消息 / slashRunner 未接线）
     // 一律以 `(slash error: ...)` 返回，这里必须抛出去，让卡片的 `await generate()` 真的进 catch。
