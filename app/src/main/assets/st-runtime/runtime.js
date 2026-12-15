@@ -28,6 +28,9 @@ import { deepClone } from './shims/clone-util.js';
 // [v243 BUGFIX C3] SillyTavern public/script.js 的原生导出面（裸全局挂载用）
 import * as stCompatScript from './st-compat/script.js';
 import * as stCompatSlashCommands from './st-compat/slash-commands.js';
+import { SlashCommand } from './st-compat/slash-commands/SlashCommand.js';
+import { SlashCommandArgument, SlashCommandNamedArgument } from './st-compat/slash-commands/SlashCommandArgument.js';
+import { SlashCommandEnumValue } from './st-compat/slash-commands/SlashCommandEnumValue.js';
 import { normalizeStCharacter } from './character-shape.js';
 // [v214] ST ctx.powerUserSettings（recon §2.9：ST-PT persona 域）——零依赖模块，直接复用 st-compat 导出。
 import { power_user as stCompatPowerUser } from './st-compat/power-user.js';
@@ -1746,6 +1749,7 @@ const stCtx = {
     executeSlashCommands: (text) =>
         stCompatSlashCommands.executeSlashCommands(text),
     getSlashCommandsHelp: stCompatSlashCommands.getSlashCommandsHelp,
+    executeSlashCommandsOnChatInput: stCompatSlashCommands.executeSlashCommandsOnChatInput,
     // [P0 修复] 不要再把失败吞成空字符串：宿主拒绝（未选模型 / 无消息 / slashRunner 未接线）
     // 一律以 `(slash error: ...)` 返回，这里必须抛出去，让卡片的 `await generate()` 真的进 catch。
     generate: async () => {
@@ -1978,10 +1982,13 @@ const stCtx = {
     ARGUMENT_TYPE: { STRING: 'string', NUMBER: 'number', BOOLEAN: 'boolean', LIST: 'list', OBJECT: 'object', CLOSURE: 'closure', SUBCOMMAND: 'subcommand' },
     ConnectionManagerRequestService: { handleDropdown: () => {}, sendRequest: async () => ({}) },
     ModuleWorkerWrapper: class ModuleWorkerWrapper { constructor(fn) { this.fn = fn; } async update(...args) { return typeof this.fn === 'function' ? await this.fn(...args) : undefined; } },
-    SlashCommand: class SlashCommand { static fromProps(props = {}) { return Object.assign(new SlashCommand(), props); } },
-    SlashCommandArgument: class SlashCommandArgument { static fromProps(props = {}) { return Object.assign(new SlashCommandArgument(), props); } },
-    SlashCommandEnumValue: class SlashCommandEnumValue { constructor(value = '', description = '') { this.value = value; this.description = description; } },
-    SlashCommandNamedArgument: class SlashCommandNamedArgument { static fromProps(props = {}) { return Object.assign(new SlashCommandNamedArgument(), props); } },
+    SlashCommand,
+    SlashCommandArgument,
+    SlashCommandEnumValue,
+    SlashCommandNamedArgument,
+    SlashCommandAbortController: stCompatSlashCommands.SlashCommandAbortController,
+    SlashCommandBreakController: stCompatSlashCommands.SlashCommandBreakController,
+    SlashCommandDebugController: stCompatSlashCommands.SlashCommandDebugController,
     SlashCommandParser: stCompatSlashCommands.SlashCommandParser,
     TextCompletionService: { create: () => ({}), sendRequest: async () => ({}) },
     convertCharacterBook: (book) => (book && typeof book === 'object' ? book : { entries: {} }),
