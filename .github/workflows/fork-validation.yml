@@ -1,9 +1,7 @@
 name: Fork Validation (Tests + Debug APK)
 
 on:
-  push:
-    branches:
-      - assistant/compatibility-and-chat-backup
+  # Deliberately manual: pushing source changes must never start an APK build.
   workflow_dispatch:
 
 permissions:
