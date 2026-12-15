@@ -328,12 +328,12 @@ class ConversationArchiveManager(
         when (element) {
             is JsonObject -> JsonObject(element.mapValues { (_, value) -> rewriteUris(value, mapping) })
             is JsonArray -> JsonArray(element.map { rewriteUris(it, mapping) })
+            JsonNull -> JsonNull
             is JsonPrimitive -> if (element.isString) {
                 mapping[element.content]?.let(::JsonPrimitive) ?: element
             } else {
                 element
             }
-            JsonNull -> JsonNull
         }
 
     private fun remapConversationIds(element: JsonElement): JsonObject {
