@@ -329,7 +329,10 @@ class ConversationRepository(
                 database.usageRecordDao().insertAll(usageRecords)
             }
         }
-        messageFtsManager.indexConversation(conversation)
+        // FTS is a rebuildable secondary index. A failure here must not make the caller
+        // delete attachments for a conversation that has already committed to Room.
+        runCatching { messageFtsManager.indexConversation(conversation) }
+            .onFailure { android.util.Log.w("ConversationRepository", "Could not index imported conversation", it) }
     }
 
     suspend fun getUsageRecordsOfConversation(conversationId: Uuid): List<UsageRecordEntity> =
