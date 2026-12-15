@@ -3506,7 +3506,6 @@ object TavernRuntimeManager {
             }.getOrDefault("[]")
         }
 
-        /** 专供扩展设置页（extension-settings.html?ext=...）使用：直接从磁盘扫描全部已安装扩展，不受启停过滤或页面切换竞态影响。 */
         /** 是否已启动完整 PRoot Node.js 环境（内置 JVM companion 不等同于完整 Node）。 */
         @JavascriptInterface
         fun isFullNodeRuntimeAvailable(): Boolean {
@@ -3514,6 +3513,7 @@ object TavernRuntimeManager {
             return status.healthy && status.mode == "proot-node"
         }
 
+        /** 专供扩展设置页（extension-settings.html?ext=...）使用：直接从磁盘扫描全部已安装扩展，不受启停过滤或页面切换竞态影响。 */
         @JavascriptInterface
         fun getAllThirdPartyExtensionsJson(): String {
             val ctx = appContext ?: return getThirdPartyExtensionsJson()
