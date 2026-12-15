@@ -14,6 +14,24 @@ export const PARSER_FLAG = {
     REPLACE_GETVAR: 2,
 };
 
+const sharedCommands = (() => {
+    try {
+        if (
+            typeof window !== 'undefined' &&
+            window.__rikkaStSlashCommands &&
+            typeof window.__rikkaStSlashCommands === 'object' &&
+            !Array.isArray(window.__rikkaStSlashCommands)
+        ) {
+            return window.__rikkaStSlashCommands;
+        }
+        const commands = {};
+        if (typeof window !== 'undefined') window.__rikkaStSlashCommands = commands;
+        return commands;
+    } catch (_e) {
+        return {};
+    }
+})();
+
 function notifyHostCommandsChanged() {
     try {
         if (typeof window !== 'undefined' && window.RikkaBridge && typeof window.RikkaBridge.emitEvent === 'function') {
@@ -24,7 +42,7 @@ function notifyHostCommandsChanged() {
 }
 
 export const SlashCommandParser = {
-    commands: {},
+    commands: sharedCommands,
 
     addCommandObject(cmd) {
         try {
