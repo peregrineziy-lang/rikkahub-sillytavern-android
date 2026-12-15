@@ -3728,8 +3728,8 @@ async function loadThirdPartyExtensions(force) {
         } catch (_e) { /* noop */ }
     }
 
-    const activeFolders = new Set(list.map((e) => String(e.folder || '')).filter(Boolean));
-    list = list.filter((ext) => {
+    // First reject extensions that cannot run on this compatibility level.
+    const candidates = list.filter((ext) => {
         if (!ext || !ext.folder) return false;
         if (ext.minimumClientVersion && !isSemverAtLeast(TAVERN_ST_COMPAT_VERSION, ext.minimumClientVersion)) {
             try {
@@ -3737,17 +3737,35 @@ async function loadThirdPartyExtensions(force) {
             } catch (_e) { /* noop */ }
             return false;
         }
-        if (Array.isArray(ext.requires) && ext.requires.length > 0 && !settingsFolderForLoad) {
-            const missing = ext.requires.filter((req) => !activeFolders.has(String(req)));
-            if (missing.length > 0) {
-                try {
-                    callBridge('log', 'warn', `[third-party] 跳过扩展 ${ext.folder}: 缺少依赖扩展 ${missing.join(', ')}`);
-                } catch (_e) { /* noop */ }
-                return false;
-            }
-        }
         return true;
     });
+
+    if (settingsFolderForLoad) {
+        // The extension settings page intentionally loads one extension in isolation.
+        list = candidates;
+    } else {
+        // Resolve dependencies to a fixed point. A dependency that is itself missing
+        // another dependency must not count as active for its dependants.
+        const activeFolders = new Set(candidates.map((ext) => String(ext.folder)));
+        let changed = true;
+        while (changed) {
+            changed = false;
+            for (const ext of candidates) {
+                const folder = String(ext.folder);
+                if (!activeFolders.has(folder)) continue;
+                const requires = Array.isArray(ext.requires) ? ext.requires : [];
+                const missing = requires.filter((req) => !activeFolders.has(String(req)));
+                if (missing.length > 0) {
+                    activeFolders.delete(folder);
+                    changed = true;
+                    try {
+                        callBridge('log', 'warn', `[third-party] 跳过扩展 ${folder}: 缺少依赖扩展 ${missing.join(', ')}`);
+                    } catch (_e) { /* noop */ }
+                }
+            }
+        }
+        list = candidates.filter((ext) => activeFolders.has(String(ext.folder)));
+    }
 
     list.sort((a, b) => (Number(a.loadingOrder) || 100) - (Number(b.loadingOrder) || 100));
 
