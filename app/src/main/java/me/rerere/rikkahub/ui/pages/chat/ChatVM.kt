@@ -159,8 +159,14 @@ class ChatVM(
 
     fun dismissError(id: Uuid) = chatService.dismissError(id)
 
-    suspend fun exportConversationArchive(): File =
-        conversationArchiveManager.export(conversation.value)
+    suspend fun exportConversationArchive(): File {
+        check(conversationJob.value == null) {
+            "Wait for the current response to finish before exporting a full conversation archive"
+        }
+        val snapshot = conversation.value
+        conversationRepo.updateConversation(snapshot)
+        return conversationArchiveManager.export(snapshot)
+    }
 
     suspend fun importConversationArchive(uri: Uri): Conversation =
         conversationArchiveManager.importFromUri(uri)
