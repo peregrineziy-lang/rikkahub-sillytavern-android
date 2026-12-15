@@ -225,6 +225,8 @@ fun ChatList(
                 onConversationSystemPromptChange = onConversationSystemPromptChange,
                 pluginActions = pluginActions,
                 onPluginAction = onPluginAction,
+                onExportArchive = onExportArchive,
+                onImportArchive = onImportArchive,
                 renderCards = cardsEnabled,
             )
         }
@@ -295,6 +297,8 @@ private fun ChatListNormal(
     onConversationSystemPromptChange: ((String?) -> Unit)? = null,
     pluginActions: List<me.rerere.rikkahub.plugin.model.PluginMessageAction> = emptyList(),
     onPluginAction: (me.rerere.rikkahub.plugin.model.PluginMessageAction) -> Unit = {},
+    onExportArchive: (suspend () -> File)? = null,
+    onImportArchive: (suspend (Uri) -> Unit)? = null,
     renderCards: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
