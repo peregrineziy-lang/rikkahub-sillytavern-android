@@ -10,6 +10,15 @@ interface UsageRecordDAO {
     @Insert
     suspend fun insert(record: UsageRecordEntity)
 
+    @Insert
+    suspend fun insertAll(records: List<UsageRecordEntity>)
+
+    @Query(
+        "SELECT * FROM usage_record WHERE conversation_id = :conversationId " +
+            "ORDER BY created_at ASC, id ASC"
+    )
+    suspend fun getByConversationId(conversationId: String): List<UsageRecordEntity>
+
     @Query(
         "SELECT COALESCE(SUM(prompt_tokens), 0) AS promptTokens, " +
             "COALESCE(SUM(completion_tokens), 0) AS completionTokens, " +
