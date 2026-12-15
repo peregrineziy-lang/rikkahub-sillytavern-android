@@ -1865,6 +1865,11 @@ private fun ChatPageContent(
                         else -> toaster.show("插件动作: ${pluginAction.label}", type = ToastType.Info)
                     }
                 },
+                onExportArchive = { vm.exportConversationArchive() },
+                onImportArchive = { uri ->
+                    val imported = vm.importConversationArchive(uri)
+                    navigateToChatPage(navController, chatId = imported.id)
+                },
 
             )
             }
