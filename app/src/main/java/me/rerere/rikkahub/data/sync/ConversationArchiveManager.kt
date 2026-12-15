@@ -101,6 +101,11 @@ class ConversationArchiveManager(
         check(stage.mkdirs()) { "Cannot create conversation export staging directory" }
         val archive = File.createTempFile("conversation-", ".zip", context.cacheDir)
         try {
+            require(conversation.messageNodes.none { node ->
+                node.messages.any { message -> message.hasBase64Part() }
+            }) {
+                "Conversation still contains embedded base64 media; wait for local attachment conversion before exporting"
+            }
             val conversationJson = JsonInstant.encodeToString(conversation)
             val usageJson = JsonInstant.encodeToString(
                 conversationRepository.getUsageRecordsOfConversation(conversation.id).map {
