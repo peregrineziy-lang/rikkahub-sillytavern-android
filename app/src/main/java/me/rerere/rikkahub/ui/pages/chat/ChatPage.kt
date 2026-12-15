@@ -4,6 +4,8 @@ import android.net.Uri
 import me.rerere.ai.provider.ModelAbility
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -725,6 +727,10 @@ private fun ChatPageContent(
                     },
                     onClickMenu = {
                         previewMode = !previewMode
+                    },
+                    onImportArchive = { uri ->
+                        val imported = vm.importConversationArchive(uri)
+                        navigateToChatPage(navController, chatId = imported.id)
                     },
                     onUpdateTitle = {
                         vm.updateTitle(it)
@@ -1976,12 +1982,27 @@ private fun TopBar(
     frontendCardMode: Boolean = false,
     onNewChat: () -> Unit,
     onClickMenu: () -> Unit,
+    onImportArchive: (suspend (Uri) -> Unit)? = null,
     onUpdateTitle: (String) -> Unit,
     onVoiceCall: () -> Unit = {},
     onVideoCall: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val toaster = LocalToaster.current
+    val importArchiveLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val importer = onImportArchive
+        if (uri != null && importer != null) {
+            scope.launch {
+                runCatching { importer(uri) }
+                    .onSuccess { toaster.show("已作为新对话导入", type = ToastType.Success) }
+                    .onFailure { error ->
+                        toaster.show("导入失败：${error.message ?: "未知错误"}", type = ToastType.Warning)
+                    }
+            }
+        }
+    }
     val titleState = useEditState<String> {
         onUpdateTitle(it)
     }
@@ -2060,6 +2081,17 @@ private fun TopBar(
                 }
                 IconButton(onClick = onVoiceCall) {
                     Icon(HugeIcons.Telephone, contentDescription = stringResource(R.string.chat_voice_call))
+                }
+            }
+            if (onImportArchive != null) {
+                IconButton(
+                    onClick = {
+                        importArchiveLauncher.launch(
+                            arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"),
+                        )
+                    },
+                ) {
+                    Icon(HugeIcons.File02, contentDescription = "导入会话备份")
                 }
             }
             if (!settings.displaySetting.hideTopBarListButton) {
