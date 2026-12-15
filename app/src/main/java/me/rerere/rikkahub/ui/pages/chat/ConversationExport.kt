@@ -137,7 +137,6 @@ fun ChatExportSheet(
                 runCatching { importer(uri) }
                     .onSuccess {
                         toaster.show("已作为新对话导入", type = ToastType.Success)
-                        onDismissRequest()
                     }
                     .onFailure { error ->
                         toaster.show("导入失败：${error.message ?: "未知错误"}", type = ToastType.Warning)
