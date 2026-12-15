@@ -73,13 +73,13 @@ jobs:
             node --input-type=module --check < "$file"
           done
 
-      - name: Run all configured JVM unit tests
+      - name: Run JVM unit tests across modules
         shell: bash
         run: |
           set -o pipefail
           chmod +x ./gradlew
           rm -rf app/build/python/
-          ./gradlew testDebugUnitTest --no-build-cache --stacktrace 2>&1 | tee build.log
+          ./gradlew test testDebugUnitTest --no-build-cache --stacktrace 2>&1 | tee build.log
 
       - name: Upload JVM test reports
         if: always()
