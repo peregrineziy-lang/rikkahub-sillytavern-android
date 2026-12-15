@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
 import kotlinx.serialization.Serializable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonArray
@@ -96,7 +98,7 @@ class ConversationArchiveManager(
         val file: File,
     )
 
-    suspend fun export(conversation: Conversation): File {
+    suspend fun export(conversation: Conversation): File = withContext(Dispatchers.IO) {
         val stage = File(context.cacheDir, "conversation-export-${UUID.randomUUID()}")
         check(stage.mkdirs()) { "Cannot create conversation export staging directory" }
         val archive = File.createTempFile("conversation-", ".zip", context.cacheDir)
@@ -196,7 +198,7 @@ class ConversationArchiveManager(
                 }
             }
             require(archive.length() <= MAX_ARCHIVE_BYTES) { "Conversation archive exceeds the size limit" }
-            return archive
+            return@withContext archive
         } catch (error: Throwable) {
             archive.delete()
             throw error
@@ -205,7 +207,7 @@ class ConversationArchiveManager(
         }
     }
 
-    suspend fun importFromUri(uri: Uri): Conversation {
+    suspend fun importFromUri(uri: Uri): Conversation = withContext(Dispatchers.IO) {
         val stage = File(context.cacheDir, "conversation-import-${UUID.randomUUID()}")
         check(stage.mkdirs()) { "Cannot create conversation import staging directory" }
         val createdFiles = mutableListOf<Uri>()
@@ -312,7 +314,7 @@ class ConversationArchiveManager(
                 }
                 conversationRepository.insertConversationWithUsage(conversation, newUsage)
                 inserted = true
-                return conversation
+                return@withContext conversation
             }
         } catch (error: Throwable) {
             if (!inserted && createdFiles.isNotEmpty()) {
