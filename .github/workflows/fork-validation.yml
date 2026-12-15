@@ -1,7 +1,10 @@
-name: Fork JVM Validation (Manual, No APK Build)
+name: Fork JVM Validation (No APK Build)
 
 on:
-  # Deliberately manual: pushing source changes must never start an APK build.
+  # This workflow runs JVM tests only; it never assembles or packages an APK.
+  push:
+    branches:
+      - assistant/compatibility-and-chat-backup
   workflow_dispatch:
 
 permissions:
