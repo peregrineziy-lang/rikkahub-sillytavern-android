@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.ui.pages.chat
 
 import android.app.Application
+import android.net.Uri
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,6 +60,7 @@ import me.rerere.rikkahub.data.st.runtime.lorebookNameMatches
 import me.rerere.rikkahub.data.st.runtime.parseRuntimeChatInserts
 import me.rerere.rikkahub.data.st.runtime.updateWorldNameInExtensionsRaw
 import me.rerere.rikkahub.data.repository.ConversationRepository
+import me.rerere.rikkahub.data.sync.ConversationArchiveManager
 import me.rerere.rikkahub.data.repository.FavoriteRepository
 import me.rerere.rikkahub.service.ChatError
 import me.rerere.rikkahub.service.ChatService
@@ -67,6 +69,7 @@ import me.rerere.rikkahub.ui.hooks.writeStringPreference
 import me.rerere.rikkahub.ui.hooks.ChatInputState
 import me.rerere.rikkahub.utils.UiState
 import me.rerere.rikkahub.utils.UpdateChecker
+import java.io.File
 import java.util.Locale
 import kotlin.uuid.Uuid
 
@@ -84,6 +87,9 @@ class ChatVM(
     private val favoriteRepository: FavoriteRepository,
 ) : ViewModel() {
     private val _conversationId: Uuid = Uuid.parse(id)
+    private val conversationArchiveManager by lazy {
+        ConversationArchiveManager(context, conversationRepo, filesManager)
+    }
     val conversation: StateFlow<Conversation> = chatService.getConversationFlow(_conversationId)
     var chatListInitialized by mutableStateOf(false) // 聊天列表是否已经滚动到底部
 
@@ -152,6 +158,12 @@ class ChatVM(
     val errors: StateFlow<List<ChatError>> = chatService.errors
 
     fun dismissError(id: Uuid) = chatService.dismissError(id)
+
+    suspend fun exportConversationArchive(): File =
+        conversationArchiveManager.export(conversation.value)
+
+    suspend fun importConversationArchive(uri: Uri): Conversation =
+        conversationArchiveManager.importFromUri(uri)
 
     fun clearAllErrors() = chatService.clearAllErrors()
 
