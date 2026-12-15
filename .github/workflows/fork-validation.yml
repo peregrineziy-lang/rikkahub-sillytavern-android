@@ -79,7 +79,7 @@ jobs:
           set -o pipefail
           chmod +x ./gradlew
           rm -rf app/build/python/
-          ./gradlew test testDebugUnitTest --no-build-cache --stacktrace 2>&1 | tee build.log
+          ./gradlew test testDebugUnitTest --continue --no-build-cache --stacktrace 2>&1 | tee build.log
 
       - name: Upload JVM test reports
         if: always()
