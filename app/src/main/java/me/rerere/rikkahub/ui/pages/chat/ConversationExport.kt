@@ -132,6 +132,7 @@ fun ChatExportSheet(
     ) { uri ->
         val importer = onImportArchive
         if (uri != null && importer != null) {
+            onDismissRequest()
             scope.launch {
                 runCatching { importer(uri) }
                     .onSuccess {
@@ -216,6 +217,7 @@ fun ChatExportSheet(
                                     shareFile(context, uri, "application/zip")
                                 }.onSuccess {
                                     toaster.show("完整会话备份已生成", type = ToastType.Success)
+                                    onDismissRequest()
                                 }.onFailure { error ->
                                     toaster.show("备份失败：${error.message ?: "未知错误"}", type = ToastType.Warning)
                                 }
