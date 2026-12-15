@@ -3729,7 +3729,7 @@ async function loadThirdPartyExtensions(force) {
     }
 
     // First reject extensions that cannot run on this compatibility level.
-    const candidates = list.filter((ext) => {
+    let candidates = list.filter((ext) => {
         if (!ext || !ext.folder) return false;
         if (ext.minimumClientVersion && !isSemverAtLeast(TAVERN_ST_COMPAT_VERSION, ext.minimumClientVersion)) {
             try {
@@ -3744,8 +3744,26 @@ async function loadThirdPartyExtensions(force) {
         // The extension settings page intentionally loads one extension in isolation.
         list = candidates;
     } else {
-        // Resolve dependencies to a fixed point. A dependency that is itself missing
-        // another dependency must not count as active for its dependants.
+        let fullNodeAvailable = false;
+        try {
+            fullNodeAvailable = callBridge('isFullNodeRuntimeAvailable') === true;
+        } catch (_e) { /* noop */ }
+        candidates = candidates.filter((ext) => {
+            const requires = Array.isArray(ext.requires) ? ext.requires : [];
+            const requiresNode = ext.requiresNode === true ||
+                requires.some((req) => ['node', 'server', 'extras'].includes(String(req).trim().toLowerCase()));
+            if (requiresNode && !fullNodeAvailable) {
+                try {
+                    callBridge('log', 'warn', `[third-party] 跳过扩展 ${ext.folder}: 需要完整 Node.js 运行环境`);
+                } catch (_e) { /* noop */ }
+                return false;
+            }
+            return true;
+        });
+
+        // Resolve extension dependencies to a fixed point. Node/server/extras are
+        // runtime capabilities, not extension folder names.
+        const nodeCapabilities = new Set(['node', 'server', 'extras']);
         const activeFolders = new Set(candidates.map((ext) => String(ext.folder)));
         let changed = true;
         while (changed) {
@@ -3754,7 +3772,11 @@ async function loadThirdPartyExtensions(force) {
                 const folder = String(ext.folder);
                 if (!activeFolders.has(folder)) continue;
                 const requires = Array.isArray(ext.requires) ? ext.requires : [];
-                const missing = requires.filter((req) => !activeFolders.has(String(req)));
+                const missing = requires.filter((req) => {
+                    const dependency = String(req).trim();
+                    if (nodeCapabilities.has(dependency.toLowerCase())) return false;
+                    return !activeFolders.has(dependency);
+                });
                 if (missing.length > 0) {
                     activeFolders.delete(folder);
                     changed = true;
