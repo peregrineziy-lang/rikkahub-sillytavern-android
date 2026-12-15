@@ -61,6 +61,18 @@ jobs:
         working-directory: web-ui
         run: pnpm install --frozen-lockfile
 
+      - name: Check embedded JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            app/src/main/assets/st-runtime/runtime.js \
+            app/src/main/assets/st-runtime/st-compat/slash-commands.js \
+            app/src/main/assets/st-runtime/st-compat/slash-commands/SlashCommand.js \
+            app/src/main/assets/st-runtime/st-compat/slash-commands/SlashCommandParser.js; do
+            node --input-type=module --check < "$file"
+          done
+
       - name: Run all configured JVM unit tests
         shell: bash
         run: |
