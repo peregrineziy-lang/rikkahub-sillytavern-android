@@ -227,7 +227,7 @@ fun ChatExportSheet(
                         ListItem(
                             headlineContent = { Text("完整会话备份（ZIP）") },
                             supportingContent = {
-                                Text("包含全部消息分支、思考内容、Token 记录和本地附件")
+                                Text("包含全部消息分支、思考内容、Token 记录和本地附件；ZIP 未加密，请妥善保管")
                             },
                             leadingContent = { Icon(HugeIcons.File02, contentDescription = null) },
                         )
