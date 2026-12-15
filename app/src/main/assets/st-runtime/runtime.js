@@ -3791,9 +3791,10 @@ async function loadThirdPartyExtensions(force) {
 
     // Honour requires edges before loadingOrder. Dependencies must be available
     // before the extensions that consume them; loadingOrder remains the stable tie-breaker.
+    const originalLoadOrder = new Map(list.map((ext, index) => [String(ext.folder), index]));
     const compareLoadOrder = (a, b) =>
         ((Number(a.loadingOrder) || 100) - (Number(b.loadingOrder) || 100)) ||
-        String(a.folder).localeCompare(String(b.folder));
+        ((originalLoadOrder.get(String(a.folder)) || 0) - (originalLoadOrder.get(String(b.folder)) || 0));
     const nodeCapabilitiesForOrder = new Set(['node', 'server', 'extras']);
     const byFolder = new Map(list.map((ext) => [String(ext.folder), ext]));
     const indegree = new Map(list.map((ext) => [String(ext.folder), 0]));
