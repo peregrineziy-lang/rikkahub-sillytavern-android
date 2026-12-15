@@ -1,5 +1,7 @@
 package me.rerere.rikkahub.ui.pages.chat
 
+import android.net.Uri
+import java.io.File
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Tick01
 import me.rerere.hugeicons.stroke.ArrowDown01
@@ -166,6 +168,8 @@ fun ChatList(
     onConversationSystemPromptChange: ((String?) -> Unit)? = null,
     pluginActions: List<me.rerere.rikkahub.plugin.model.PluginMessageAction> = emptyList(),
     onPluginAction: (me.rerere.rikkahub.plugin.model.PluginMessageAction) -> Unit = {},
+    onExportArchive: (suspend () -> File)? = null,
+    onImportArchive: (suspend (Uri) -> Unit)? = null,
 ) {
     // 原生模式（NATIVE）：该会话不建任何 WebView，卡片按纯文本显示
     val cardsEnabled = settings.getAssistantOf(conversation).frontendCardMode == FrontendCardMode.COMPAT
@@ -685,7 +689,9 @@ private fun ChatListNormal(
                 },
                 conversation = conversation,
                 selectedMessages = conversation.messageNodes.filter { it.id in selectedItems }
-                    .map { it.currentMessage }
+                    .map { it.currentMessage },
+                onExportArchive = onExportArchive,
+                onImportArchive = onImportArchive,
             )
 
             val captureProgress = LocalScrollCaptureInProgress.current
