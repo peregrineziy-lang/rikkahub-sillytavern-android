@@ -9,8 +9,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-
 /**
  * 值为 JSON null 的字段。
  *
@@ -27,17 +25,11 @@ import java.io.File
  */
 class JsonNullCardTest {
 
-    private val chubCard: File? by lazy {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".")
-        var found: File? = null
-        repeat(4) {
-            if (found == null && dir != null) {
-                val f = File(dir, "111.json")
-                if (f.exists()) found = f
-                dir = dir.parentFile
-            }
-        }
-        found
+    private val chubCardJson: String by lazy {
+        javaClass.getResourceAsStream("/chub-card-v2.json")
+            ?.bufferedReader(Charsets.UTF_8)
+            ?.use { it.readText() }
+            ?: error("Missing test resource: chub-card-v2.json")
     }
 
     private fun read(rel: String): String {
@@ -116,8 +108,8 @@ class JsonNullCardTest {
     @Test
     fun `the chub card has an explicit null character_book`() {
         // 用真实文件确认这个场景确实存在（不是假想）
-        assertTrue("测试用卡应存在", chubCard != null)
-        val obj = Json.parseToJsonElement(chubCard!!.readText()).jsonObject
+        assertTrue("测试用卡应存在", chubCardJson.isNotBlank())
+        val obj = Json.parseToJsonElement(chubCardJson).jsonObject
         val data = obj["data"]!!.jsonObject
         val book = data["character_book"]
 
@@ -128,7 +120,7 @@ class JsonNullCardTest {
     @Test
     fun `a card with an explicit null still parses its required fields`() {
         // 修复的意义：这份卡除 character_book 外一切都是好的
-        val obj = Json.parseToJsonElement(chubCard!!.readText()).jsonObject
+        val obj = Json.parseToJsonElement(chubCardJson).jsonObject
         val data = obj["data"]!!.jsonObject
         assertEquals("chara_card_v2", obj["spec"]?.jsonPrimitive?.content)
         assertTrue(data["name"]!!.jsonPrimitive.content.isNotBlank())
