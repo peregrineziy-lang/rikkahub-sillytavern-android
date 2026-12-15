@@ -87,6 +87,8 @@ jobs:
         with:
           name: fork-jvm-test-reports
           path: |
+            **/build/test-results/test/*.xml
+            **/build/reports/tests/test/
             **/build/test-results/testDebugUnitTest/*.xml
             **/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
