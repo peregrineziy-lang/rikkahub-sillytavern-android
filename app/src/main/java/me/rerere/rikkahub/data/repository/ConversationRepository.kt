@@ -20,6 +20,7 @@ import me.rerere.rikkahub.data.db.dao.FavoriteDAO
 import me.rerere.rikkahub.data.db.dao.MessageNodeDAO
 import me.rerere.rikkahub.data.db.entity.ConversationEntity
 import me.rerere.rikkahub.data.db.entity.MessageNodeEntity
+import me.rerere.rikkahub.data.db.entity.UsageRecordEntity
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.model.MessageNode
@@ -315,6 +316,24 @@ class ConversationRepository(
         }
         messageFtsManager.indexConversation(conversation)
     }
+
+    /** Token 流水与会话一并写入，供独立会话归档导入使用。 */
+    suspend fun insertConversationWithUsage(
+        conversation: Conversation,
+        usageRecords: List<UsageRecordEntity>,
+    ) {
+        database.withTransaction {
+            conversationDAO.insert(conversationToConversationEntity(conversation))
+            saveMessageNodes(conversation.id.toString(), conversation.messageNodes)
+            if (usageRecords.isNotEmpty()) {
+                database.usageRecordDao().insertAll(usageRecords)
+            }
+        }
+        messageFtsManager.indexConversation(conversation)
+    }
+
+    suspend fun getUsageRecordsOfConversation(conversationId: Uuid): List<UsageRecordEntity> =
+        database.usageRecordDao().getByConversationId(conversationId.toString())
 
     suspend fun updateConversation(conversation: Conversation) {
         database.withTransaction {
