@@ -1720,7 +1720,19 @@ const stCtx = {
     getCurrentChatId: () => state.chatId,
     getCurrentLocale: () => 'zh-cn',
     getChatCompletionModel: () => state.modelName || 'unknown',
-    getCharacterCardFields: () => ({ name: state.name2 || '', description: '', personality: '', scenario: '', first_mes: '', mes_example: '' }),
+    getCharacterCardFields: () => {
+        const character = Array.isArray(state.characters)
+            ? (state.characters[state.characterId] || state.characters[0] || {})
+            : {};
+        return {
+            name: String(character.name || state.name2 || ''),
+            description: String(character.description || ''),
+            personality: String(character.personality || ''),
+            scenario: String(character.scenario || ''),
+            first_mes: String(character.first_mes || ''),
+            mes_example: String(character.mes_example || ''),
+        };
+    },
     callGenericPopup: callGenericPopupStub,
     registerFunctionTool: registerStFunctionTool,
     unregisterFunctionTool: unregisterStFunctionTool,
