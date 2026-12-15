@@ -1,4 +1,4 @@
-name: Fork Validation (Tests + Debug APK)
+name: Fork JVM Validation (Manual, No APK Build)
 
 on:
   # Deliberately manual: pushing source changes must never start an APK build.
@@ -58,32 +58,23 @@ jobs:
         working-directory: web-ui
         run: pnpm install --frozen-lockfile
 
-      - name: Run JVM unit tests and build debug APK
+      - name: Run all configured JVM unit tests
         shell: bash
         run: |
           set -o pipefail
           chmod +x ./gradlew
           rm -rf app/build/python/
-          ./gradlew testDebugUnitTest assembleDebug --no-build-cache --stacktrace 2>&1 | tee build.log
+          ./gradlew testDebugUnitTest --no-build-cache --stacktrace 2>&1 | tee build.log
 
-      - name: Verify APK artifact
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          sha256sum "$APK" | tee app-debug.sha256
-          ls -lh "$APK"
-
-      - name: Upload debug APK and checksum
-        if: success()
+      - name: Upload JVM test reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: huadeng-debug-${{ github.sha }}
+          name: fork-jvm-test-reports
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app-debug.sha256
-          if-no-files-found: error
+            **/build/test-results/testDebugUnitTest/*.xml
+            **/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
           retention-days: 7
 
       - name: Upload build log
