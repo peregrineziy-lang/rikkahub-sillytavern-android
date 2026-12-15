@@ -9,8 +9,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-
 /**
  * Chub（charhub.io）导出的角色卡。
  *
@@ -22,17 +20,11 @@ import java.io.File
  */
 class ChubCardImportTest {
 
-    private val card: File? by lazy {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".")
-        var found: File? = null
-        repeat(4) {
-            if (found == null && dir != null) {
-                val f = File(dir, "111.json")
-                if (f.exists()) found = f
-                dir = dir.parentFile
-            }
-        }
-        found
+    private val cardJson: String by lazy {
+        javaClass.getResourceAsStream("/chub-card-v2.json")
+            ?.bufferedReader(Charsets.UTF_8)
+            ?.use { it.readText() }
+            ?: error("Missing test resource: chub-card-v2.json")
     }
 
     private fun read(rel: String): String {
@@ -49,7 +41,7 @@ class ChubCardImportTest {
         read("src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantImporter.kt")
 
     private fun root(): JsonObject =
-        Json.parseToJsonElement(card!!.readText()).jsonObject
+        Json.parseToJsonElement(cardJson).jsonObject
 
     @Test
     fun `it is a standard v2 card`() {
