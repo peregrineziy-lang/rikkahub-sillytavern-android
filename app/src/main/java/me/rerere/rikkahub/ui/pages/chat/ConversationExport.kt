@@ -3,6 +3,8 @@ package me.rerere.rikkahub.ui.pages.chat
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Book02
 import me.rerere.hugeicons.stroke.Book04
@@ -38,6 +40,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import java.io.File
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -114,7 +117,9 @@ fun ChatExportSheet(
     visible: Boolean,
     onDismissRequest: () -> Unit,
     conversation: Conversation,
-    selectedMessages: List<UIMessage>
+    selectedMessages: List<UIMessage>,
+    onExportArchive: (suspend () -> File)? = null,
+    onImportArchive: (suspend (Uri) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val toaster = LocalToaster.current
@@ -122,6 +127,23 @@ fun ChatExportSheet(
     val density = LocalDensity.current
     val settings = LocalSettings.current
     var exportOptions by remember { mutableStateOf(ExportOptions()) }
+    val importArchiveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val importer = onImportArchive
+        if (uri != null && importer != null) {
+            scope.launch {
+                runCatching { importer(uri) }
+                    .onSuccess {
+                        toaster.show("已作为新对话导入", type = ToastType.Success)
+                        onDismissRequest()
+                    }
+                    .onFailure { error ->
+                        toaster.show("导入失败：${error.message ?: "未知错误"}", type = ToastType.Warning)
+                    }
+            }
+        }
+    }
 
     if (visible) {
         ModalBottomSheet(
@@ -177,6 +199,55 @@ fun ChatExportSheet(
                             Icon(HugeIcons.File02, contentDescription = null)
                         }
                     )
+                }
+
+                if (onExportArchive != null) {
+                    OutlinedCard(
+                        onClick = {
+                            val exporter = onExportArchive
+                            scope.launch {
+                                runCatching {
+                                    val file = exporter()
+                                    val uri = FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.fileprovider",
+                                        file,
+                                    )
+                                    shareFile(context, uri, "application/zip")
+                                }.onSuccess {
+                                    toaster.show("完整会话备份已生成", type = ToastType.Success)
+                                }.onFailure { error ->
+                                    toaster.show("备份失败：${error.message ?: "未知错误"}", type = ToastType.Warning)
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        ListItem(
+                            headlineContent = { Text("完整会话备份（ZIP）") },
+                            supportingContent = {
+                                Text("包含全部消息分支、思考内容、Token 记录和本地附件")
+                            },
+                            leadingContent = { Icon(HugeIcons.File02, contentDescription = null) },
+                        )
+                    }
+                }
+
+                if (onImportArchive != null) {
+                    OutlinedCard(
+                        onClick = {
+                            importArchiveLauncher.launch(
+                                arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        ListItem(
+                            headlineContent = { Text("导入完整会话备份") },
+                            supportingContent = { Text("作为新对话导入，不覆盖现有对话") },
+                            leadingContent = { Icon(HugeIcons.Book04, contentDescription = null) },
+                        )
+                    }
                 }
 
                 val imageSuccessMessage =
