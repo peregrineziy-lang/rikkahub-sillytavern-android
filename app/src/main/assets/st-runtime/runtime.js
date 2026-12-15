@@ -27,6 +27,7 @@ import * as mathRender from './shims/math-render.js';
 import { deepClone } from './shims/clone-util.js';
 // [v243 BUGFIX C3] SillyTavern public/script.js 的原生导出面（裸全局挂载用）
 import * as stCompatScript from './st-compat/script.js';
+import * as stCompatSlashCommands from './st-compat/slash-commands.js';
 import { normalizeStCharacter } from './character-shape.js';
 // [v214] ST ctx.powerUserSettings（recon §2.9：ST-PT persona 域）——零依赖模块，直接复用 st-compat 导出。
 import { power_user as stCompatPowerUser } from './st-compat/power-user.js';
@@ -1740,27 +1741,12 @@ const stCtx = {
     unregisterMacro: stMacrosFacade.unregisterMacro,
     extensionPrompts: {},
     get extension_prompts() { return stCtx.extensionPrompts; },
-    executeSlashCommandsWithOptions: async (text, _options) => {
-        try {
-            const raw = callBridge('triggerSlash', String(text == null ? '' : text));
-            const pipe = raw == null ? '' : String(raw);
-            const isErr = pipe.startsWith('(slash error:') || pipe === '(slash runner not ready)';
-            return {
-                pipe: isErr ? '' : pipe,
-                isError: isErr,
-                errorMessage: isErr ? pipe : '',
-                isAbort: false,
-                isIdle: false,
-                hasBackpipe: false,
-            };
-        } catch (_e) {
-            return { pipe: '', isError: true, errorMessage: String(_e), isAbort: false, isIdle: false, hasBackpipe: false };
-        }
-    },
-    executeSlashCommands: async (text) => {
-        const r = await stCtx.executeSlashCommandsWithOptions(text);
-        return r && typeof r === 'object' ? r.pipe : r;
-    },
+    executeSlashCommandsWithOptions: (text, options) =>
+        stCompatSlashCommands.executeSlashCommandsWithOptions(text, options),
+    executeSlashCommands: (text) =>
+        stCompatSlashCommands.executeSlashCommands(text),
+    registerSlashCommand: stCompatSlashCommands.registerSlashCommand,
+    getSlashCommandsHelp: stCompatSlashCommands.getSlashCommandsHelp,
     // [P0 修复] 不要再把失败吞成空字符串：宿主拒绝（未选模型 / 无消息 / slashRunner 未接线）
     // 一律以 `(slash error: ...)` 返回，这里必须抛出去，让卡片的 `await generate()` 真的进 catch。
     generate: async () => {
@@ -1997,13 +1983,13 @@ const stCtx = {
     SlashCommandArgument: class SlashCommandArgument { static fromProps(props = {}) { return Object.assign(new SlashCommandArgument(), props); } },
     SlashCommandEnumValue: class SlashCommandEnumValue { constructor(value = '', description = '') { this.value = value; this.description = description; } },
     SlashCommandNamedArgument: class SlashCommandNamedArgument { static fromProps(props = {}) { return Object.assign(new SlashCommandNamedArgument(), props); } },
-    SlashCommandParser: { commands: {}, addCommandObject: (cmd) => cmd, addCommand: () => {}, getHelpString: () => '' },
+    SlashCommandParser: stCompatSlashCommands.SlashCommandParser,
     TextCompletionService: { create: () => ({}), sendRequest: async () => ({}) },
     convertCharacterBook: (book) => (book && typeof book === 'object' ? book : { entries: {} }),
     getPresetManager: () => ({ getPresetList: () => ({ presets: [], preset_names: {} }), getCompletionPresetByName: () => ({}), updateList: () => {} }),
     getWorldInfoNames: () => (Array.isArray(state.worldNames) ? state.worldNames.slice() : []),
     registerDataBankScraper: () => {},
-    registerSlashCommand: () => {},
+    registerSlashCommand: stCompatSlashCommands.registerSlashCommand,
     saveWorldInfo: async (name, data) => {
         try {
             if (window.RikkaBridge && typeof window.RikkaBridge.createOrReplaceLorebook === 'function') {
@@ -2083,6 +2069,12 @@ const stCtx = {
 };
 
 // ---------------------------------------------------------------- SillyTavern 全局（顶层静态成员，MVU bundle 大量使用）
+// Expose the real JS slash-command registry before third-party extensions load.
+window.SlashCommandParser = stCompatSlashCommands.SlashCommandParser;
+window.registerSlashCommand = stCompatSlashCommands.registerSlashCommand;
+window.executeSlashCommands = stCompatSlashCommands.executeSlashCommands;
+window.executeSlashCommandsWithOptions = stCompatSlashCommands.executeSlashCommandsWithOptions;
+
 const SillyTavern = {
     name: 'SillyTavern',
     version: '1.19.0',
@@ -2286,6 +2278,10 @@ const TavernHelper = {
     getTavernHelperVersion: shimUtil.getTavernHelperVersion,
     getTavernVersion: shimUtil.getTavernVersion,
     triggerSlash: shimUtil.triggerSlash,
+    registerSlashCommand: stCompatSlashCommands.registerSlashCommand,
+    executeSlashCommands: stCompatSlashCommands.executeSlashCommands,
+    executeSlashCommandsWithOptions: stCompatSlashCommands.executeSlashCommandsWithOptions,
+    SlashCommandParser: stCompatSlashCommands.SlashCommandParser,
     substitudeMacros: shimUtil.substitudeMacros,
     getLastMessageId: shimUtil.getLastMessageId,
     getCurrentMessageId: shimUtil.getCurrentMessageId,
