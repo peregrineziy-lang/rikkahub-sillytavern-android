@@ -15,6 +15,14 @@ function notifyHostSlashRegistryChanged(reg) {
 }
 
 const registry = (() => {
+    try {
+        // Module aliases may load this file under different URLs. Reuse the same
+        // window-level Map instead of copying it and leaving earlier imports stale.
+        if (typeof window !== 'undefined' && window.__rikkaStSlashRegistry instanceof Map) {
+            return window.__rikkaStSlashRegistry;
+        }
+    } catch (_e) { /* noop */ }
+
     const map = new Map();
     const origSet = map.set.bind(map);
     const origDelete = map.delete.bind(map);
@@ -35,11 +43,6 @@ const registry = (() => {
     };
     try {
         if (typeof window !== 'undefined') {
-            if (window.__rikkaStSlashRegistry instanceof Map) {
-                for (const [k, v] of window.__rikkaStSlashRegistry.entries()) {
-                    origSet(k, v);
-                }
-            }
             window.__rikkaStSlashRegistry = map;
             notifyHostSlashRegistryChanged(map);
         }
