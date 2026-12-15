@@ -257,6 +257,7 @@ fun buildRuntimeExtensionsJson(
                     put("css", e.css)
                     put("loadingOrder", e.loadingOrder)
                     put("requires", buildJsonArray { e.requires.forEach { add(JsonPrimitive(it)) } })
+                    put("requiresNode", e.requiresNode)
                     put("optional", buildJsonArray { e.optional.forEach { add(JsonPrimitive(it)) } })
                     put("minimumClientVersion", e.minimumClientVersion)
                     put("generateInterceptor", e.generateInterceptor)
